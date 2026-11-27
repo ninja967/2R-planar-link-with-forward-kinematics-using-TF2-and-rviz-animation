@@ -8,9 +8,11 @@
     Engineered 2R planar manipulator with SolidWorks CAD models, revolute joints rotating about the Z-axis,
     continuous solid body mechanics, and a rigidly fixed inspection tool end-effector.
   </description>
-  <maintainer email="sarat@email.com">Sarat</maintainer>
+  <maintainer email="24bsm040@iiitdmj.ac.in">Nallimilli Sarath Pavan Kumar Reddy</maintainer>
+  <maintainer email="24bsm041@iiitdmj.ac.in">Palthi Anji</maintainer>
   <license>BSD-3-Clause</license>
-  <author>Sarat</author>
+  <author email="24bsm040@iiitdmj.ac.in">Nallimilli Sarath Pavan Kumar Reddy</author>
+  <author email="24bsm041@iiitdmj.ac.in">Palthi Anji</author>
 
   <buildtool_depend>ament_python</buildtool_depend>
 
