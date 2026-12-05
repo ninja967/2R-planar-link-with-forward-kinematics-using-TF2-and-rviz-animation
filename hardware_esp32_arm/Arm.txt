@@ -1,0 +1,21 @@
+end effector servo Open/Close =>  0/65
+
+wrist up/down => 0/160      
+
+elbow up/down=> 0/155
+
+shoulder up/Down => 0/120
+
+start right/centre/left => 180/90/20
+
+
+
+
+
+
+int POSE_HOME[NUM_SERVOS]  = { 90, 0, 155, 140, 65 }
+
+int POSE_STAND[NUM_SERVOS] = { 90, 25, 80, 160, 0 }
+
+int POSE_SIT[NUM_SERVOS]   = { 90, 110, 130, 10, 65 }
+
