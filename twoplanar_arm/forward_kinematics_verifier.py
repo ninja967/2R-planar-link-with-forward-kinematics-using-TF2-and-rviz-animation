@@ -52,9 +52,11 @@ class ForwardKinematicsVerifier(Node):
         
         self.current_case_idx = 0
         self.case_attempts = 0
+        self.awaiting_tf = False
+        self.expected_stamp = None
         self.results = []
         
-        self.timer = self.create_timer(1.0, self.run_verification_step)
+        self.timer = self.create_timer(0.25, self.run_verification_step)
         self.get_logger().info('ForwardKinematicsVerifier initialized. Running 3-case verification...')
 
     def run_verification_step(self):
@@ -63,23 +65,26 @@ class ForwardKinematicsVerifier(Node):
             return
 
         tc = self.test_cases[self.current_case_idx]
-        
-        # Publish test joint configuration
-        now = self.get_clock().now()
-        js = JointState()
-        js.header.stamp = now.to_msg()
-        js.name = ['joint1', 'joint2']
-        js.position = [tc['q1'], tc['q2']]
-        js.velocity = [0.0, 0.0]
-        self.joint_pub.publish(js)
 
-        # Allow time for robot_state_publisher to update TF tree
+        if not self.awaiting_tf:
+            # Publish test joint configuration and wait one spin cycle for robot_state_publisher
+            now = self.get_clock().now()
+            js = JointState()
+            js.header.stamp = now.to_msg()
+            js.name = ['joint1', 'joint2']
+            js.position = [tc['q1'], tc['q2']]
+            js.velocity = [0.0, 0.0]
+            self.joint_pub.publish(js)
+            self.expected_stamp = Time.from_msg(js.header.stamp)
+            self.awaiting_tf = True
+            return
+
         try:
             transform = self.tf_buffer.lookup_transform(
                 'base_link',
                 'tool_link',
-                Time(),
-                timeout=Duration(seconds=0.5)
+                self.expected_stamp,
+                timeout=Duration(seconds=0.0)
             )
             
             tf_x = transform.transform.translation.x
@@ -115,13 +120,17 @@ class ForwardKinematicsVerifier(Node):
             
             self.current_case_idx += 1
             self.case_attempts = 0
+            self.awaiting_tf = False
             
         except TransformException as ex:
             self.case_attempts += 1
-            if self.case_attempts > 5:
+            if self.case_attempts > 20:
                 self.get_logger().error(f"TF lookup timed out for {tc['name']}: {ex}")
                 self.current_case_idx += 1
                 self.case_attempts = 0
+                self.awaiting_tf = False
+            elif self.case_attempts % 4 == 0:
+                self.awaiting_tf = False
 
     def test_missing_joint_state_boundary(self):
         """Boundary test: verifies that missing joint states are NOT silently assumed valid."""
@@ -170,7 +179,8 @@ def main(args=None):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

@@ -200,7 +200,7 @@ python hardware_esp32_arm/arm_hand_tracker/arm_controller.py
 
 ## 🛡️ Boundary & Failure Handling
 
-* **ROS 2 Missing Joint Protection**: `forward_kinematics_verifier.py` (`test_missing_joint_state_boundary`) publishes `['joint1']` without `'joint2'`, confirming `robot_state_publisher` does not assume invalid defaults.
+* **ROS 2 Missing Joint Protection & Timestamp-Matched TF2 Lookup**: `forward_kinematics_verifier.py` uses a two-phase timestamp-matched `lookup_transform(..., expected_stamp)` check (plus `if rclpy.ok(): rclpy.shutdown()` clean exit guard), and `test_missing_joint_state_boundary()` publishes `['joint1']` without `'joint2'`, confirming `robot_state_publisher` does not assume invalid defaults.
 * **ROS 2 Joint Limit Guard**: `sine_wave_joint_publisher.py` bounds motion to $q_1 \in [-1.0, +1.0]\text{ rad}$, $q_2 \in [-1.2, +1.2]\text{ rad}$ (safely within $[-\pi, +\pi]\text{ rad}$).
 * **Hardware Self-Collision & PWM Hold**: `kinematics.py` enforces $d_{\min} \ge 3.5\text{ cm}$ between non-adjacent links (`J0–J1` vs `J2–J3`), while `esp_code.ino` constrains angles (`constrain`) and refreshes PWM every `100 ms` (`holdServos`) to prevent servo droop.
 
