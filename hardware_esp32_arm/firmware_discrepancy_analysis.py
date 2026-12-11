@@ -291,7 +291,8 @@ def main():
     print(f"Subsystem B 500 Random Poses (PWM+Int):  mean={sp_rand['mean']:.3f} mm, p95={sp_rand['p95']:.3f} mm, max={sp_rand['max']:.3f} mm")
     print(f"Subsystem B 500 Random Poses (Nom/Cal):  mean={sn_rand['mean']:.3f} mm, max={sn_rand['max']:.3f} mm")
 
-    out_path = os.path.join(REPO_ROOT, "docs", "hw_sim_discrepancy_analysis.png")
+    docs_base = os.path.join(REPO_ROOT, "twoplanar_arm") if (not os.path.isdir(os.path.join(REPO_ROOT, "docs")) and os.path.isdir(os.path.join(REPO_ROOT, "twoplanar_arm"))) else REPO_ROOT
+    out_path = os.path.join(docs_base, "docs", "hw_sim_discrepancy_analysis.png")
     if save_figure(times, e04, e10, pose_rows, r_pwm, r_nom, out_path):
         print(f"Saved discrepancy plot -> {out_path}")
 
