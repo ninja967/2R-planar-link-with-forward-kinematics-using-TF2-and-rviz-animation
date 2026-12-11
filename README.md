@@ -64,6 +64,13 @@ z_{EE} &= 0.141\text{ m}
 * **Calibrated Geometry (`kinematics.py`)**: $L_0 = 0.120\text{ m}$, $L_1 = 0.190\text{ m}$, $L_2 = 0.135\text{ m}$, $L_3(s_4) = 0.165 - ((65 - s_4)/65)\times 0.020\text{ m}$
 * **Observed Sweep Verification**: `POSE_HOME`, `POSE_STAND`, `POSE_SIT` + **500/500** workspace configurations passed (`Maximum Position Error: 0.000000 m`), with 3.5 cm non-adjacent link self-collision checking. *(Note: `hardware_esp32_arm/README.md` lists nominal reference measurements $12.5/18.5/14.5\text{ cm}$ and `SCL=GPIO22`, whereas active calibrated code in `kinematics.py` and `esp_code.ino` uses $12.0/19.0/13.5\text{ cm}$ and `Wire.begin(21, 18)`.)*
 
+### 3. Precision, PWM Quantization & Calibration Discrepancy Analysis
+Because Subsystem A (`twoplanar_arm`: `0.500 m + 0.300 m` horizontal 2R arm) and Subsystem B (`hardware_esp32_arm`: 4-DOF spatial ESP32 testbed) are distinct kinematic chains and no physical ruler measurements were recorded, [`hardware_esp32_arm/firmware_discrepancy_analysis.py`](hardware_esp32_arm/firmware_discrepancy_analysis.py) evaluates **deterministic code-derived discrepancies** without fabricated hardware numbers:
+* **Subsystem A (2R URDF vs. Analytic Float64 & Discrete Sensitivity)**: URDF 4×4 transforms match exact FK within `4.90e-17 m`; applying hypothetical `0.4°` (PCA9685-scale) and `1.0°` discrete joint steps across the `20 Hz` sinusoidal sweep introduces `1.365 mm` (max `3.613 mm`) and `3.517 mm` (max `8.957 mm`) planar deviation respectively.
+* **Subsystem B (Hardware FK vs. `esp_code.ino` PWM, Dynamic Gripper & Calibration)**: Integer-degree rounding plus Arduino `map(angle, 0, 180, 150, 600)` PCA9685 truncation causes `0.950 mm` (`POSE_HOME`), `1.222 mm` (`POSE_STAND`), `0.000 mm` (`POSE_SIT`, even angles), and **Mean `3.039 mm` / p95 `6.277 mm` / Max `9.049 mm`** across 500 continuous poses; opening `s4 = 0°` on `POSE_STAND` adds a `20.000 mm` wrist offset (`21.090 mm` total), while calibrated links resolve a **`19.885 mm`** mean workspace offset relative to nominal README dimensions.
+
+![2R and ESP32 Precision, Quantization and Calibration Analysis](docs/hw_sim_discrepancy_analysis.png)
+
 ---
 
 ## 🔄 System Architecture & Execution Workflow
@@ -116,6 +123,7 @@ twoplanar_arm_redesign/
 ├── resource/twoplanar_arm                   # ament_index package marker file
 ├── cad/                                     # Native SolidWorks 2022 & neutral STEP AP214 CAD assets
 ├── config/joint_names_twoplanar_arm.yaml    # Joint controller naming map
+├── docs/hw_sim_discrepancy_analysis.png     # Deterministic quantization & calibration plots
 ├── launch/
 │   ├── display.launch.py                    # ROS 2 interactive RViz2 + GUI joint sliders
 │   ├── animate.launch.py                    # ROS 2 continuous 20 Hz sinusoidal sweep
@@ -136,6 +144,7 @@ twoplanar_arm_redesign/
     ├── COLCON_IGNORE                        # Prevents colcon from scanning hardware folder
     ├── Arm.txt                              # Servo angle limits and HOME/STAND/SIT poses
     ├── README.md                            # Hardware kinematics & electronics guide
+    ├── firmware_discrepancy_analysis.py     # Deterministic quantization & calibration plots
     ├── kinematics.py                        # 3D FK, analytical IK & 3.5 cm self-collision checker
     ├── test_FK_ui.py                        # Tkinter FK visualization & ESP32 serial UI
     ├── test_IK_ui.py                        # Tkinter IK target solver, parity check & serial UI
@@ -157,6 +166,9 @@ python twoplanar_arm/test_fk_standalone.py
 
 # Verify ESP32 hardware FK/IK parity across 500 configurations
 python hardware_esp32_arm/kinematics.py
+
+# Regenerate deterministic precision, PWM quantization & calibration plots
+python hardware_esp32_arm/firmware_discrepancy_analysis.py
 ```
 
 ### 2. ROS 2 Humble Build & Simulation (Ubuntu 22.04)
